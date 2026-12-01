@@ -1,0 +1,239 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЧитайГород — уведомления</title>
+
+<style>
+body{font:16px Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 18px;background:#f5f6fa;color:#202435}
+.card{background:white;padding:22px;border-radius:12px;box-shadow:0 2px 12px #0001}
+input,button{padding:10px;font-size:15px;margin:5px 4px 12px 0}button{cursor:pointer}
+#status{font-weight:bold}.notice{padding:12px;margin:10px 0;background:#e9f5ff;border-left:4px solid #2684d9;border-radius:5px}
+small{color:#667}
+</style>
+
+</head>
+<body>
+
+<div class="card">
+
+<h1>Клиент уведомлений</h1>
+
+<p>Укажи ID пользователя из таблицы users и подключись к Notification Service.</p>
+
+<label>
+    ID пользователя:
+    <input id="userId" type="number" min="1" value="1">
+</label>
+
+<button id="connect">Подключиться</button>
+<button id="disconnect" disabled>Отключиться</button>
+
+<p>Статус: <span id="status">не подключено</span></p>
+
+<h2>Полученные уведомления</h2>
+
+<div id="messages">
+    <small id="empty">Пока уведомлений нет.</small>
+</div>
+
+</div>
+
+<script>
+
+let socket = null;
+let reconnectTimer = null;
+let shouldReconnect = false;
+let currentUserId = null;
+
+const RECONNECT_DELAY = 2000;
+
+const statusEl = document.getElementById('status');
+const connectBtn = document.getElementById('connect');
+const disconnectBtn = document.getElementById('disconnect');
+const userIdInput = document.getElementById('userId');
+const messagesEl = document.getElementById('messages');
+
+
+function setStatus(text, color) {
+    statusEl.textContent = text;
+    statusEl.style.color = color;
+}
+
+
+function openConnection() {
+
+    if (!shouldReconnect) return;
+
+    if (socket && (
+        socket.readyState === WebSocket.OPEN ||
+        socket.readyState === WebSocket.CONNECTING
+    )) return;
+
+    const scheme =
+        location.protocol === 'https:' ? 'wss' : 'ws';
+
+    const url = location.protocol === 'file:'
+        ? `ws://localhost:8001/ws/${currentUserId}`
+        : `${scheme}://${location.host}/notify-ws/${currentUserId}`;
+
+    setStatus('подключение...', '#d97706');
+
+    const ws = new WebSocket(url);
+
+    socket = ws;
+
+
+    ws.onopen = () => {
+
+        if (socket !== ws) return;
+
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+
+        setStatus('подключено', 'green');
+
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+
+        console.log('Подключён пользователь:', currentUserId);
+    };
+
+
+    ws.onmessage = (event) => {
+
+        if (socket !== ws) return;
+
+        try {
+
+            const data = JSON.parse(event.data);
+
+            document.getElementById('empty')?.remove();
+
+            const div = document.createElement('div');
+            div.className = 'notice';
+
+            const title = document.createElement('strong');
+            title.textContent = data.title || 'Уведомление';
+
+            const message = document.createElement('p');
+            message.textContent = data.message || event.data;
+
+            const time = document.createElement('small');
+            time.textContent = data.created_at || '';
+
+            div.append(title, message, time);
+
+            messagesEl.prepend(div);
+
+            console.log('Получено уведомление:', data);
+
+        } catch (error) {
+
+            console.error('Ошибка обработки сообщения:', error);
+
+        }
+    };
+
+
+    ws.onclose = () => {
+
+        if (socket !== ws) return;
+
+        socket = null;
+
+        if (shouldReconnect) {
+
+            setStatus(
+                'сервер отключён, переподключение...',
+                '#d97706'
+            );
+
+            clearTimeout(reconnectTimer);
+
+            reconnectTimer = setTimeout(
+                openConnection,
+                RECONNECT_DELAY
+            );
+
+        } else {
+
+            setStatus('отключено', 'red');
+
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+            userIdInput.disabled = false;
+        }
+    };
+
+
+    ws.onerror = (error) => {
+
+        if (socket !== ws) return;
+
+        console.error('Ошибка WebSocket:', error);
+
+        if (shouldReconnect) {
+
+            setStatus(
+                'ожидание восстановления сервера...',
+                '#d97706'
+            );
+        }
+    };
+}
+
+
+connectBtn.onclick = () => {
+
+    const id = Number(userIdInput.value);
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+
+        alert('Введите корректный ID пользователя');
+
+        return;
+    }
+
+    currentUserId = id;
+    shouldReconnect = true;
+
+    connectBtn.disabled = true;
+    disconnectBtn.disabled = false;
+    userIdInput.disabled = true;
+
+    openConnection();
+};
+
+
+disconnectBtn.onclick = () => {
+
+    shouldReconnect = false;
+
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+
+    if (socket) {
+
+        const oldSocket = socket;
+
+        socket = null;
+
+        oldSocket.close();
+    }
+
+    currentUserId = null;
+
+    setStatus('отключено', 'red');
+
+    connectBtn.disabled = false;
+    disconnectBtn.disabled = true;
+    userIdInput.disabled = false;
+};
+
+</script>
+
+</body>
+</html>
