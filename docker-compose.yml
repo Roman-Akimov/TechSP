@@ -1,5 +1,7 @@
+
 services:
-  # Реляционная база данных. Данные находятся в именованном томе pgdata.
+  # Реляционная база данных.
+  # Данные находятся в именованном томе pgdata.
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -41,7 +43,8 @@ services:
     networks:
       - library_network
 
-  # Отдельный gRPC-сервер рекомендаций. Порт доступен внутри Docker-сети.
+  # Отдельный gRPC-сервер рекомендаций.
+  # Порт доступен внутри Docker-сети.
   grpc:
     build:
       context: .
@@ -59,17 +62,19 @@ services:
     networks:
       - library_network
 
-  # Получает события из RabbitMQ и отправляет их подключённым WebSocket-клиентам.
+  # Получает события из RabbitMQ и отправляет
+  # их подключённым WebSocket-клиентам.
   notification:
     build:
       context: .
       dockerfile: notification_service/Dockerfile
     restart: unless-stopped
+    command: ["python", "-m", "notification_service.main"]
     environment:
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
-      NOTIFICATION_HOST: 0.0.0.0
-      NOTIFICATION_PORT: 8001
+      NOTIFICATION_HOST: "0.0.0.0"
+      NOTIFICATION_PORT: "8001"
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -84,7 +89,8 @@ services:
     networks:
       - library_network
 
-  # REST API. При старте применяет миграции Alembic.
+  # REST API.
+  # При старте применяет миграции Alembic.
   api:
     build:
       context: .
@@ -105,10 +111,10 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-    command: >
-      sh -c "alembic upgrade head &&
-             gunicorn app.main:app -k uvicorn.workers.UvicornWorker
-             --bind 0.0.0.0:8000 --workers 2"
+    command:
+      - sh
+      - -c
+      - "alembic upgrade head && exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --workers 2"
     ports:
       - "${API_PORT:-8000}:8000"
     healthcheck:
@@ -120,7 +126,8 @@ services:
     networks:
       - library_network
 
-  # Единая точка входа: REST API и статические страницы / WebSocket proxy.
+  # Единая точка входа:
+  # REST API, статические страницы и WebSocket proxy.
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -137,12 +144,14 @@ services:
     networks:
       - library_network
 
+# Постоянное хранение данных.
 volumes:
   pgdata:
     name: library_postgres_data
   rabbitmq_data:
     name: library_rabbitmq_data
 
+# Общая пользовательская Bridge-сеть.
 networks:
   library_network:
     name: library_network

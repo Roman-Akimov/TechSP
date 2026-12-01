@@ -1,0 +1,12 @@
+@'
+.git
+venv/
+.venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.vscode/
+.env
+*.zip
+*.log
+'@ | Set-Content .dockerignore -Encoding ascii
