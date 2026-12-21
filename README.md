@@ -133,13 +133,13 @@ WebSocket, а также контейнеризация компонентов �
 упрощения выбора литературы предусмотрен рекомендательный сервис,
 который ранжирует доступные книги с учётом жанров, представленных в
 избранном пользователя, и среднего рейтинга книг.
-1.2 Бизнес-цель
+### 1.2 Бизнес-цель
 Бизнес-цель проекта: создать единое средство доступа к цифровой
 библиотеке, которое позволяет читателям находить книги, сохранять
 интересующие произведения, фиксировать прогресс чтения и получать
 персонализированные рекомендации, а администраторам поддерживать
 актуальность каталога.
-1.3 Функциональные возможности
+### 1.3 Функциональные возможности
 Система поддерживает следующие операции:
 1. регистрация пользователя и вход в систему;
 2. разделение пользователей на роли reader (читатель) и admin
@@ -153,7 +153,8 @@ WebSocket, а также контейнеризация компонентов �
 9. получение персональных рекомендаций через отдельный gRPC-сервис;
 10. публикация события при добавлении книги в избранное и доставка
     уведомления по WebSocket.
-<!-- --><h2 align="center">2 Сценарии использования приложения</h2>2.1 Читатель
+<!-- --><h2 align="center">2 Сценарии использования приложения</h2>
+### 2.1 Читатель
 Регистрация: пользователь отправляет email, пароль и имя через POST
 /register. Сервис проверяет входные данные, создаёт учётную запись и
 связывает её с ролью reader.
@@ -184,7 +185,7 @@ WebSocket, а также контейнеризация компонентов �
 идентификатора пользователя. После добавления книги в избранное API
 публикует событие, а Notification Service отправляет клиенту
 уведомление.
-2.2 Администратор
+### 2.2 Администратор
 Администратор регистрируется или входит в систему и получает JWT-токен.
 
 Для управления каталогом администратор обращается к операциям создания,
@@ -192,7 +193,7 @@ WebSocket, а также контейнеризация компонентов �
 
 Попытки выполнения административных операций обычным читателем
 отклоняются механизмом проверки роли.
-2.3 Связь сценариев с компонентами
+### 2.3 Связь сценариев с компонентами
 Связь сценариев с компонентами представлена в таблице 1.
 
 Таблица 1 – Сценарии и компоненты.
@@ -203,7 +204,8 @@ WebSocket, а также контейнеризация компонентов �
 Рекомендации	FastAPI, gRPC, Protocol Buffers	Список книг с оценками и пояснениями
 Уведомления	FastAPI, RabbitMQ, Notification Service, WebSocket	Доставка события подключённому клиенту
 Развёртывание	Docker, Docker Compose, Nginx	Запуск компонентов в общей сети
-<h2 align="center">3 Структура базы данных</h2>3.1 Логическая структура
+<h2 align="center">3 Структура базы данных</h2>
+### 3.1 Логическая структура
 База данных PostgreSQL содержит восемь таблиц. Основные сущности: роли,
 пользователи, книги, жанры, избранное, отзывы и прогресс чтения. Для
 связи книг с жанрами используется промежуточная таблица book_genres.
@@ -219,7 +221,7 @@ book_genres	Связь книг и жанров M:N	book_id (PK, FK), genre_id (
 favorites	Избранное пользователей M:N	user_id (PK, FK), book_id (PK, FK), created_at
 reviews	Отзывы на книги	id (PK), user_id (FK), book_id (FK), rating, comment
 reading_progress	Прогресс чтения	user_id (PK, FK), book_id (PK, FK), last_page, updated_at
-3.2 Основные связи
+### 3.2 Основные связи
 roles 1:N users – одна роль может быть назначена нескольким
 пользователям;
 
@@ -235,7 +237,7 @@ users 1:N reviews и books 1:N reviews – отзывы связывают по�
 
 users 1:N reading_progress и books 1:N reading_progress – прогресс
 хранится для каждой пары пользователь-книга.
-3.3 Физическая реализация и ограничения
+### 3.3 Физическая реализация и ограничения
 Модели таблиц описаны средствами SQLAlchemy 2.x в файле app/models.py.
 Для первичных ключей используется тип BigInteger с Identity. Связи
 реализованы внешними ключами. Для таблиц book_genres, favorites и
@@ -264,11 +266,11 @@ API Service	FastAPI, Gunicorn, Uvicorn, Pydantic	REST-интерфейс, биз
 gRPC Service	gRPC, Protocol Buffers	Ранжирование книг-кандидатов
 Брокер сообщений	RabbitMQ 3 Management	Асинхронная очередь событий
 Notification Service	Python, asyncio, websockets, pika	Получение событий RabbitMQ и отправка WebSocket-сообщений
-4.1 Схема взаимодействия
+### 4.1 Схема взаимодействия
 Схема представлена на рисунке 1.
 
 Рисунок 1 – Общая схема взаимодействия компонентов системы
-4.2 REST API и безопасность
+### 4.2 REST API и безопасность
 API реализован на FastAPI. Маршруты разделены по назначению:
 аутентификация, книги, жанры и пользовательские действия. Для проверки
 входных данных используются Pydantic-схемы, отделённые от ORM-моделей.
@@ -278,7 +280,7 @@ API реализован на FastAPI. Маршруты разделены по 
 JWT используется для подтверждения личности пользователя в защищённых
 запросах. Для административных операций применяется проверка роли admin.
 Пароль хранится в виде хеша, а не в открытом виде.
-4.3 Синхронное взаимодействие по gRPC
+### 4.3 Синхронное взаимодействие по gRPC
 Контракт сервиса определён в grpc_service/recommendation.proto. Сервис
 RecommendationService предоставляет RPC-метод GetRecommendations. Запрос
 содержит предпочтительные идентификаторы жанров, список книг-кандидатов
@@ -289,7 +291,7 @@ RecommendationService предоставляет RPC-метод GetRecommendatio
 по убыванию оценки. В ответе передаются идентификатор, название, оценка
 и текстовое объяснение. API получает рекомендации по gRPC, после чего
 дополняет их данными книг из PostgreSQL.
-4.4 Асинхронные события и WebSocket
+### 4.4 Асинхронные события и WebSocket
 При добавлении книги в избранное API формирует событие favorite_added и
 публикует его в durable-очередь library_events RabbitMQ. Сообщение
 сериализуется в JSON и содержит тип события, user_id, payload и время
@@ -307,7 +309,8 @@ WebSocket-соединения с указанным user_id. Если отпр�
 Подтверждение брокеру фиксирует результат отправки со стороны сервиса.
 Отдельная отметка о прочтении сообщения пользователем в приложении не
 предусмотрена.
-<h2 align="center">5 Реализация лабораторной работы № 5: контейнеризация и развёртывание</h2>5.1 Цель и результат контейнеризации
+<h2 align="center">5 Реализация лабораторной работы № 5: контейнеризация и развёртывание</h2>
+### 5.1 Цель и результат контейнеризации
 Цель лабораторной работы № 5 – подготовить распределённую систему к
 запуску в воспроизводимом окружении. Для этого каждый инфраструктурный
 или прикладной компонент запускается в отдельном контейнере, а общая
@@ -326,7 +329,7 @@ grpc	grpc_service.server	50051	Не публикуется; доступен в�
 rabbitmq	rabbitmq:3-management-alpine	5672, 15672	${RABBITMQ_PORT:-5672}, ${RABBITMQ_MANAGEMENT_PORT:-15672}
 notification	notification_service.main	8001	${NOTIFICATION_PORT:-8001}:8001
 nginx	nginx:1.27-alpine	80	${NGINX_PORT:-80}:80
-5.2 Сборка Docker-образов
+### 5.2 Сборка Docker-образов
 Основной Dockerfile основан на python:3.12-slim. В образ устанавливаются
 зависимости из requirements.txt, после чего копируются каталоги app,
 grpc_service, alembic и scripts. Этот образ используется как для API
@@ -335,7 +338,7 @@ Service, так и для gRPC Service; различается команда з
 Для Notification Service предусмотрен отдельный Dockerfile в каталоге
 notification_service. Благодаря этому сервис уведомлений имеет
 собственный набор зависимостей и запускается независимо от API.
-5.3 Сеть контейнеров
+### 5.3 Сеть контейнеров
 В docker-compose.yml объявлена пользовательская сеть library_network с
 драйвером bridge. Все шесть сервисов подключены к этой сети. Контейнеры
 обращаются друг к другу по DNS-именам Compose-сервисов, например API
@@ -345,13 +348,13 @@ notification_service. Благодаря этому сервис уведомл�
 Внутри контейнера localhost указывает на сам контейнер, поэтому для
 межсервисного взаимодействия применяются имена сервисов. Порт gRPC не
 публикуется на хост, поскольку он нужен только API внутри общей сети.
-5.4 Переменные окружения
+### 5.4 Переменные окружения
 Конфигурация сервисов передаётся через environment и подстановки
 переменных Compose. Для PostgreSQL задаются имя БД, пользователь и
 пароль; для API — DATABASE_URL, JWT_SECRET_KEY, алгоритм и срок действия
 токена, адрес gRPC и параметры RabbitMQ; для Notification Service –
 адрес брокера, имя очереди и параметры WebSocket-сервера.
-5.5 Постоянное хранение данных
+### 5.5 Постоянное хранение данных
 Для PostgreSQL объявлен именованный том library_postgres_data,
 подключённый к каталогу /var/lib/postgresql/data. Для RabbitMQ
 предусмотрен том library_rabbitmq_data. Именованные тома позволяют
@@ -361,7 +364,7 @@ notification_service. Благодаря этому сервис уведомл�
 но не удаляет именованные тома. Команда docker compose down -v удаляет
 тома и, следовательно, должна использоваться только при осознанном
 удалении сохранённых данных.
-5.6 Проверки готовности и порядок запуска
+### 5.6 Проверки готовности и порядок запуска
 Для PostgreSQL используется проверка pg_isready, для RabbitMQ —
 rabbitmq-diagnostics -q ping. API ожидает успешной проверки PostgreSQL,
 gRPC и RabbitMQ. Notification Service ожидает готовности RabbitMQ. Nginx
@@ -370,14 +373,14 @@ gRPC и RabbitMQ. Notification Service ожидает готовности Rabbi
 При старте API сначала выполняется alembic upgrade head, затем
 запускается Gunicorn с UvicornWorker и двумя worker-процессами. Это
 обеспечивает применение миграций перед обработкой HTTP-запросов.
-5.7 Конфигурация Nginx
+### 5.7 Конфигурация Nginx
 Nginx принимает запросы на порту 80. Корневая страница и статические
 ресурсы обслуживаются непосредственно Nginx. Остальные HTTP-запросы
 проксируются на API Service по адресу api:8000. Запросы к /notify-ws/
 перенаправляются на WebSocket-сервер Notification Service по адресу
 notification:8001. Для WebSocket настроены заголовки Upgrade и
 Connection. Конфигурация приведена в приложении Г.
-5.8 Команда запуска
+### 5.8 Команда запуска
 После подготовки .env система запускается из корневого каталога проекта
 следующей командой:
 
@@ -390,7 +393,8 @@ $`docker\ compose\ up\ –build`$.
 Для фонового запуска:
 
 $`docker\ compose\ up\  - d`$.
-<h2 align="center">6 Реализация программного комплекса</h2>6.1 Общая организация программного комплекса
+<h2 align="center">6 Реализация программного комплекса</h2>
+### 6.1 Общая организация программного комплекса
 Прикладная часть комплекса состоит из REST API, сервиса рекомендаций и
 сервиса уведомлений. Контейнер каждого сервиса запускает собственный
 процесс. Адреса и порты для взаимодействия задаются в конфигурации
@@ -403,10 +407,16 @@ $`docker\ compose\ up\  - d`$.
 На изображении 2 показаны маршруты REST API для работы с каталогом и
 данными читателя. На изображении 3 приведён пример входа пользователя.
 
+<img src="assets/media/image2.png"
+style="width:5.32396in;height:2.95513in" />
+
 Рисунок 2 – Реализация REST API
 
+<img src="assets/media/image3.png"
+style="width:6.06981in;height:3.13671in" />
+
 Рисунок 3 – Вход пользователя в систему
-6.2 Реализация сервиса рекомендаций на основе gRPC
+### 6.2 Реализация сервиса рекомендаций на основе gRPC
 Взаимодействие между API Service и сервисом рекомендаций организовано с
 использованием технологии gRPC и формата описания сообщений Protocol
 Buffers. Контракт взаимодействия определён в файле
@@ -415,10 +425,16 @@ grpc_service/recommendation.proto (приложение В).
 Получение персональных рекомендаций показано на рисунке 4. Работа
 сервиса gRPC в логах Docker продемонстрирована на рисунке 5.
 
+<img src="assets/media/image4.png"
+style="width:5.767in;height:3.71531in" />
+
 Рисунок 4 – Получение персональных рекомендаций книг
 
+<img src="assets/media/image5.png"
+style="width:5.73125in;height:0.90141in" />
+
 Рисунок 5 – Работа gRPC-сервиса в логах Docker
-6.3 Реализация обмена событиями с использованием RabbitMQ
+### 6.3 Реализация обмена событиями с использованием RabbitMQ
 Для организации асинхронного взаимодействия между API Service и
 Notification Service используется брокер сообщений RabbitMQ.
 
@@ -433,10 +449,16 @@ Notification Service используется брокер сообщений Ra
 На рисунке 6 показан интерфейс управления RabbitMQ, на рисунке 7 –
 уведомление, которое получил браузер после добавления книги в избранное.
 
+<img src="assets/media/image6.png"
+style="width:5.79649in;height:2.125in" />
+
 Рисунок 6 – Работа RabbitMQ Management
 
+<img src="assets/media/image7.png"
+style="width:5.07882in;height:3.63889in" />
+
 Рисунок 7 – Публикация события при добавлении книги в избранное
-6.4 Контейнеризация компонентов приложения
+### 6.4 Контейнеризация компонентов приложения
 Для обеспечения независимого запуска компонентов и воспроизводимости
 окружения в проекте применена технология Docker.
 
@@ -467,13 +489,23 @@ websockets. Оба файла сборки приведены в приложе�
 показано на рисунке 9. Сетевые соединения компонентов показаны на
 рисунке 10.
 
+<img src="assets/media/image8.png"
+style="width:5.84858in;height:3.29311in" />
+
 Рисунок 8 – Контейнеры проекта в Docker Desktop
+
+<img src="assets/media/image9.png"
+style="width:6.16944in;height:1.01408in" />
 
 Рисунок 9 – Состояние контейнеров по выводу docker ps
 
+<img src="assets/media/image10.png"
+style="width:5.49339in;height:3.9186in" />
+
 Рисунок 10 – Соединения сервисов в сети Docker Compose. Стрелки
 указывают инициатора соединения.
-<h2 align="center">СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ</h2>1. Ричардсон, К. Микросервисы. Паттерны разработки и рефакторинга / К.
+<h2 align="center">СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ</h2>
+ИСТОЧНИКОВ1. Ричардсон, К. Микросервисы. Паттерны разработки и рефакторинга / К.
    Ричардсон. – Санкт-Петербург: Питер, 2019.
 2. Newman, S. Building Microservices / S. Newman. – 2nd ed. – O’Reilly
    Media, 2021.
@@ -484,273 +516,495 @@ websockets. Оба файла сборки приведены в приложе�
 5. Voron, F. Building Data Science Applications with FastAPI / F.
    Voron. – 2nd ed. – Packt Publishing, 2023.
 <h2 align="center">ПРИЛОЖЕНИЕ А</h2>Конфигурация сервисов в docker-compose.yml
+
 services:
-  # Реляционная база данных. Данные находятся в именованном томе pgdata.
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports:
-      - "${POSTGRES_PORT:-5433}:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-      start_period: 5s
-    networks:
-      - library_network
 
-  # Брокер событий между API и Notification Service.
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    restart: unless-stopped
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
-    ports:
-      - "${RABBITMQ_PORT:-5672}:5672"
-      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 10s
-    networks:
-      - library_network
+#### Реляционная база данных. Данные находятся в именованном томе
+pgdata.
 
-  # Отдельный gRPC-сервер рекомендаций. Порт доступен внутри Docker-сети.
-  grpc:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    command: ["python", "-m", "grpc_service.server"]
-    expose:
-      - "50051"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1', 50051), 3); s.close()"]
-      interval: 5s
-      timeout: 4s
-      retries: 15
-      start_period: 5s
-    networks:
-      - library_network
+  db:
 
-  # Получает события из RabbitMQ и отправляет их подключённым WebSocket-клиентам.
-  notification:
-    build:
-      context: .
-      dockerfile: notification_service/Dockerfile
-    restart: unless-stopped
-    environment:
-      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
-      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
-      NOTIFICATION_HOST: 0.0.0.0
-      NOTIFICATION_PORT: 8001
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    ports:
-      - "${NOTIFICATION_PORT:-8001}:8001"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
-      interval: 10s
-      timeout: 4s
-      retries: 10
-      start_period: 5s
-    networks:
-      - library_network
+    image: postgres:16-alpine
 
-  # REST API. При старте применяет миграции Alembic.
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
-      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
-      GRPC_RECOMMENDATION_TARGET: grpc:50051
-      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
-      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
-    depends_on:
-      db:
-        condition: service_healthy
-      grpc:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    command: >
-      sh -c "alembic upgrade head &&
-             gunicorn app.main:app -k uvicorn.workers.UvicornWorker
-             --bind 0.0.0.0:8000 --workers 2"
-    ports:
-      - "${API_PORT:-8000}:8000"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
-      interval: 10s
-      timeout: 4s
-      retries: 10
-      start_period: 20s
-    networks:
-      - library_network
+    restart: unless-stopped
 
-  # Единая точка входа: REST API и статические страницы / WebSocket proxy.
-  nginx:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    ports:
-      - "${NGINX_PORT:-80}:80"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./static:/usr/share/nginx/html:ro
-    depends_on:
-      api:
-        condition: service_healthy
-      notification:
-        condition: service_healthy
-    networks:
-      - library_network
+    environment:
+
+      POSTGRES_DB: ${POSTGRES_DB}
+
+      POSTGRES_USER: ${POSTGRES_USER}
+
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+
+      - "${POSTGRES_PORT:-5433}:5432"
+
+    volumes:
+
+      - pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+
+      test: \("CMD-SHELL", "pg_isready -U \$\${POSTGRES_USER} -d
+\$\${POSTGRES_DB}"\)
+
+      interval: 5s
+
+      timeout: 3s
+
+      retries: 20
+
+      start_period: 5s
+
+    networks:
+
+      - library_network
+
+#### Брокер событий между API и Notification Service.
+
+  rabbitmq:
+
+    image: rabbitmq:3-management-alpine
+
+    restart: unless-stopped
+
+    environment:
+
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+
+    ports:
+
+      - "${RABBITMQ_PORT:-5672}:5672"
+
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+
+    volumes:
+
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    healthcheck:
+
+      test: \("CMD", "rabbitmq-diagnostics", "-q", "ping"\)
+
+      interval: 5s
+
+      timeout: 5s
+
+      retries: 20
+
+      start_period: 10s
+
+    networks:
+
+      - library_network
+
+#### Отдельный gRPC-сервер рекомендаций. Порт доступен внутри
+Docker-сети.
+
+  grpc:
+
+    build:
+
+      context: .
+
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    command: \("python", "-m", "grpc_service.server"\)
+
+    expose:
+
+      - "50051"
+
+    healthcheck:
+
+      test: \("CMD", "python", "-c", "import socket;
+s=socket.create_connection(('127.0.0.1', 50051), 3); s.close()"\)
+
+      interval: 5s
+
+      timeout: 4s
+
+      retries: 15
+
+      start_period: 5s
+
+    networks:
+
+      - library_network
+
+#### Получает события из RabbitMQ и отправляет их подключённым
+WebSocket-клиентам.
+
+  notification:
+
+    build:
+
+      context: .
+
+      dockerfile: notification_service/Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+
+      RABBITMQ_URL:
+amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+
+      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
+
+      NOTIFICATION_HOST: 0.0.0.0
+
+      NOTIFICATION_PORT: 8001
+
+    depends_on:
+
+      rabbitmq:
+
+        condition: service_healthy
+
+    ports:
+
+      - "${NOTIFICATION_PORT:-8001}:8001"
+
+    healthcheck:
+
+      test: \("CMD", "python", "-c", "import urllib.request;
+urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"\)
+
+      interval: 10s
+
+      timeout: 4s
+
+      retries: 10
+
+      start_period: 5s
+
+    networks:
+
+      - library_network
+
+#### REST API. При старте применяет миграции Alembic.
+
+  api:
+
+    build:
+
+      context: .
+
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+
+      DATABASE_URL:
+postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+
+      GRPC_RECOMMENDATION_TARGET: grpc:50051
+
+      RABBITMQ_URL:
+amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/%2F
+
+      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
+
+    depends_on:
+
+      db:
+
+        condition: service_healthy
+
+      grpc:
+
+        condition: service_healthy
+
+      rabbitmq:
+
+        condition: service_healthy
+
+    command: >
+
+      sh -c "alembic upgrade head &&
+
+             gunicorn app.main:app -k uvicorn.workers.UvicornWorker
+
+             --bind 0.0.0.0:8000 --workers 2"
+
+    ports:
+
+      - "${API_PORT:-8000}:8000"
+
+    healthcheck:
+
+      test: \("CMD", "python", "-c", "import urllib.request;
+urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"\)
+
+      interval: 10s
+
+      timeout: 4s
+
+      retries: 10
+
+      start_period: 20s
+
+    networks:
+
+      - library_network
+
+#### Единая точка входа: REST API и статические страницы / WebSocket
+proxy.
+
+  nginx:
+
+    image: nginx:1.27-alpine
+
+    restart: unless-stopped
+
+    ports:
+
+      - "${NGINX_PORT:-80}:80"
+
+    volumes:
+
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+      - ./static:/usr/share/nginx/html:ro
+
+    depends_on:
+
+      api:
+
+        condition: service_healthy
+
+      notification:
+
+        condition: service_healthy
+
+    networks:
+
+      - library_network
 
 volumes:
-  pgdata:
-    name: library_postgres_data
-  rabbitmq_data:
-    name: library_rabbitmq_data
+
+  pgdata:
+
+    name: library_postgres_data
+
+  rabbitmq_data:
+
+    name: library_rabbitmq_data
 
 networks:
-  library_network:
-    name: library_network
-    driver: bridge
-<h2 align="center">ПРИЛОЖЕНИЕ Б</h2>Dockerfile для REST API и сервиса рекомендаций
+
+  library_network:
+
+    name: library_network
+
+    driver: bridge
+<h2 align="center">ПРИЛОЖЕНИЕ Б</h2>
+Dockerfile для REST API и сервиса рекомендаций
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
 COPY requirements.txt ./requirements.txt
+
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+
 COPY grpc_service ./grpc_service
+
 COPY alembic ./alembic
+
 COPY alembic.ini ./alembic.ini
+
 COPY scripts ./scripts
 
 EXPOSE 8000 50051
 
-CMD ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "--bind", "0.0.0.0:8000", "--workers", "2"]
+CMD \("gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker",
+"--bind", "0.0.0.0:8000", "--workers", "2"\)
+
 Dockerfile для сервиса уведомлений
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+
+PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
 COPY notification_service/requirements.txt ./requirements.txt
+
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY notification_service ./notification_service
 
 EXPOSE 8001
-CMD ["python", "-m", "notification_service.main"]
-<h2 align="center">ПРИЛОЖЕНИЕ В</h2>Контракт сервиса рекомендаций (grpc_service/recommendation.proto)
+
+CMD \("python", "-m", "notification_service.main"\)
+<h2 align="center">ПРИЛОЖЕНИЕ В</h2>
+Контракт сервиса рекомендаций (grpc_service/recommendation.proto)
+
 syntax = "proto3";
+
 package library.recommendations;
 
 service RecommendationService {
-  rpc GetRecommendations (RecommendationRequest) returns (RecommendationResponse);
+
+rpc GetRecommendations (RecommendationRequest) returns
+(RecommendationResponse);
+
 }
 
 message CandidateBook {
-  int64 id = 1;
-  string title = 2;
-  repeated int64 genre_ids = 3;
-  double average_rating = 4;
+
+int64 id = 1;
+
+string title = 2;
+
+repeated int64 genre_ids = 3;
+
+double average_rating = 4;
+
 }
 
 message RecommendationRequest {
-  repeated int64 preferred_genre_ids = 1;
-  repeated CandidateBook candidates = 2;
-  int32 limit = 3;
+
+repeated int64 preferred_genre_ids = 1;
+
+repeated CandidateBook candidates = 2;
+
+int32 limit = 3;
+
 }
 
 message RecommendedBook {
-  int64 id = 1;
-  string title = 2;
-  double score = 3;
-  string reason = 4;
+
+int64 id = 1;
+
+string title = 2;
+
+double score = 3;
+
+string reason = 4;
+
 }
 
 message RecommendationResponse {
-  repeated RecommendedBook recommendations = 1;
+
+repeated RecommendedBook recommendations = 1;
+
 }
-<h2 align="center">ПРИЛОЖЕНИЕ Г</h2>Маршрутизация HTTP и WebSocket в Nginx (nginx/nginx.conf)
+<h2 align="center">ПРИЛОЖЕНИЕ Г</h2>
+Маршрутизация HTTP и WebSocket в Nginx (nginx/nginx.conf)
+
 events {
-    worker_connections 1024;
+
+worker_connections 1024;
+
 }
 
 http {
-    include       /etc/nginx/mime.types;
-    default_type  application/octet-stream;
 
-    # группа бэк-серверов (FastAPI / Gunicorn + Uvicorn workers)
-    upstream backend {
-        server api:8000;
-    }
+include /etc/nginx/mime.types;
 
-    server {
-        listen 80;
-        server_name localhost;
+default_type application/octet-stream;
 
-        # 1) раздача статики напрямую с диска Nginx
-        location /static/ {
-            alias /usr/share/nginx/html/;
-            try_files $uri $uri/ =404;
-            expires 1h;
-        }
+#### группа бэк-серверов (FastAPI / Gunicorn + Uvicorn workers)
 
-        # главная страница со статикой
-        location = / {
-            root /usr/share/nginx/html;
-            index index.html;
-        }
+upstream backend {
 
-        location /notify-ws/ {
-            proxy_pass http://notification:8001/ws/;
-            proxy_http_version 1.1;
-            proxy_read_timeout 75s;
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection "upgrade";
-            proxy_set_header Host $host;
-        }
+server api:8000;
 
-        location = /notifications.html {
-            root /usr/share/nginx/html;
-        }
-
-        # 2) обратное проксирование запросов на FastAPI бэкенд
-        location / {
-            proxy_pass http://backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-        }
-    }
 }
-Полный код доступен на github: https://github.com/Roman-Akimov/TechSP/tree/lab5.
+
+server {
+
+listen 80;
+
+server_name localhost;
+
+#### 1) раздача статики напрямую с диска Nginx
+
+location /static/ {
+
+alias /usr/share/nginx/html/;
+
+try_files $uri $uri/ =404;
+
+expires 1h;
+
+}
+
+#### главная страница со статикой
+
+location = / {
+
+root /usr/share/nginx/html;
+
+index index.html;
+
+}
+
+location /notify-ws/ {
+
+proxy_pass http://notification:8001/ws/;
+
+proxy_http_version 1.1;
+
+proxy_read_timeout 75s;
+
+proxy_set_header Upgrade $http_upgrade;
+
+proxy_set_header Connection "upgrade";
+
+proxy_set_header Host $host;
+
+}
+
+location = /notifications.html {
+
+root /usr/share/nginx/html;
+
+}
+
+#### 2) обратное проксирование запросов на FastAPI бэкенд
+
+location / {
+
+proxy_pass http://backend;
+
+proxy_set_header Host $host;
+
+proxy_set_header X-Real-IP $remote_addr;
+
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+proxy_set_header X-Forwarded-Proto $scheme;
+
+}
+
+}
+
+}
+
+Полный код доступен на github:
+https://github.com/Roman-Akimov/TechSP/tree/lab5.
